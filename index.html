@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Invoice Checker — Accounts Tool</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>🧾 Invoice Checker</h1>
+    <p>Upload a supplier invoice and see if it is safe to approve.</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>📄 1. Add an invoice</h2>
+      <p class="hint">PDF, Word .docx, image scan, or .txt — or paste the text below.</p>
+<div class="samples">
+  <span>Try a sample:</span>
+  <button type="button" class="sample-btn" data-sample="clean">✅ Clean invoice</button>
+  <button type="button" class="sample-btn" data-sample="wrong">❌ Wrong total</button>
+  <button type="button" class="sample-btn" data-sample="missing">⚠️ No invoice number</button>
+</div>
+      <input type="file" id="file-input" accept=".txt,.pdf,.docx,image/*">
+      <p id="file-status"></p>
+      <textarea id="invoice-text" rows="12"
+        placeholder="Paste invoice text here"></textarea>
+      <button id="read-btn" class="primary">Read invoice</button>
+    </section>
+
+    <section class="card">
+      <h2>🔍 2. Extracted fields &amp; verdict</h2>
+      <div id="result">Nothing read yet.</div>
+      <button id="approve-btn" class="primary">Approve and record</button>
+      <p id="approve-status"></p>
+    </section>
+<section class="card">
+  <h2>🗂️ 3. Approved invoices</h2>
+  <p class="hint">Every invoice approved here is recorded, so it cannot be paid twice.</p>
+  <div id="history"></div>
+  <button type="button" id="clear-btn" class="sample-btn">Clear history</button>
+</section>
+  </main>
+
+  <footer>
+    <p>Invoices are read in your browser — nothing is uploaded to a server.</p>
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
