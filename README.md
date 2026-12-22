@@ -48,7 +48,7 @@ below instead of guessing silently.
   scanned PDFs.
 
 ## What I built and how to run it
-
+Live tool: https://chikky20.github.io/invoice-checker/
 A small web tool (index.html + styles.css + app.js) with three cards:
 add an invoice, extracted fields with a green/red verdict banner, and an
 approved-invoices history panel. Built-in sample buttons (clean invoice,
