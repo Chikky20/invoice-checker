@@ -173,3 +173,8 @@ footer { text-align: center; color: #5b6b82; padding: 14px 16px 34px; }
 
 #history .empty { color: #5b6b82; }
 #history .count { font-weight: 700; color: #0b2a5b; margin-bottom: 8px; }
+.field-row { display: flex; align-items: center; gap: 10px; }
+.field-row label { width: 140px; font-weight: 600; flex-shrink: 0; }
+.field-input { flex: 1; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px; }
+.field-input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.15); }
+#recheck-btn { margin-right: 10px; }

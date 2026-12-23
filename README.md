@@ -2,109 +2,91 @@
 
 ## The problem, in my words
 
-A council accounts team receives hundreds of supplier invoices as PDFs and
-scans and retypes them by hand. Retyping is slow, and one invoice was paid
-twice. The clerk does not mainly need faster typing; they need to know which
-invoices are safe to approve and which need a human look, and they need the
-tool to stop a duplicate before it is paid again. So I built a small web
-tool that reads an invoice, extracts the key fields, checks them with simple
-rules, and gives a clear verdict with reasons. My design line was: AI reads,
-rules decide. OCR only turns pictures into text; the verdict comes from
-deterministic checks a clerk can understand.
+A city council accounts team receives hundreds of supplier invoices every week as PDFs and scans. Staff retype them into the payment system by hand, and mistakes slip through. Last month one invoice was paid twice.
+
+The clerk does not need another form to fill. The clerk needs a tool that reads the invoice, shows the extracted fields clearly, and gives a trustworthy answer to one question: is this safe to approve, or does it need a human look? My tool answers that with a green or red verdict and plain reasons, and it remembers approved invoices so the same invoice cannot be paid twice.
+
+My design principle is: **AI reads, rules decide.** OCR and file readers turn invoices into text, but the final verdict comes from simple validation checks that anyone can understand and explain.
 
 ## Questions I asked (and the answers), and questions I'd still ask
 
 Questions I would ask the council:
 
-- Which invoice formats do suppliers actually send: text PDFs, scanned
-  PDFs, Word documents, photos, or all of these?
-- Where does payment history live today, so a duplicate check can search
-  real past payments instead of only this browser?
-- What should happen when the tool is unsure: block approval, or warn and
-  let a senior clerk override with a reason?
-- Which fields must be correct before payment, and which are only for
-  reporting?
-- Are amounts always in one currency and one tax system?
+1. Which invoice formats arrive most — PDF, scans, Word documents, or email text?
+2. Which fields are mandatory before payment: vendor, invoice number, date, totals, tax?
+3. How should duplicates be defined — same invoice number only, or vendor + number + total?
+4. Where is payment history stored, and can the tool check against it directly?
+5. What should happen with credit notes, partial payments, and invoices in other currencies?
+6. Who can override a red verdict, and should overrides be recorded?
+7. Should the approved-invoices list be shared by the whole team?
 
-I did not get answers during the challenge, so I recorded my assumptions
-below instead of guessing silently.
+Where answers were missing, I stated assumptions below and carried on.
 
 ## Assumptions I made
 
-- Indian suppliers, INR amounts, and GST, because the brief named no country
-  or currency. The tax pattern also accepts VAT.
-- Word document invoices may also be sent by suppliers, so I assumed doc
-  files should be allowed as invoice input, not only PDF, scans, and text.
-  The tool reads .docx directly; the old .doc format asks the clerk to
-  re-save the file as .docx and try again.
-- Invoices stay on the clerk's computer. Everything runs in the browser, so
-  no invoice data is sent to a server and no API key is needed.
-- A duplicate means the same vendor, invoice number, and total. Approved
-  invoices are recorded in browser localStorage; in production this would
-  be the council's payment-history database.
-- A missing invoice number blocks approval, because without it the duplicate
-  check cannot run.
-- PDFs are read from their text layer first, with OCR as a fallback for
-  scanned PDFs.
+- The brief named no country or currency, so I assumed Indian suppliers, rupee amounts, and GST. The tax pattern also accepts VAT.
+- Word documents can be allowed as invoice input. Modern `.docx` files are read directly; old `.doc` files prompt the clerk to re-save as `.docx`.
+- A missing invoice number blocks approval, because without it the duplicate check cannot run. Blocking with a reason is safer than guessing.
+- Missing values are shown blank / NOT FOUND, never invented.
+- A clerk may correct a blank or wrongly-read field before approval. The tool re-runs all checks, including the duplicate check, on the corrected values, so editing cannot bypass safety checks.
+- In this version the duplicate registry is stored in the browser. In production it would be the council's payment-history database, shared by the team.
+- Built-in sample invoices are included so a reviewer or new clerk can see green and red cases in one click, without needing a real invoice file.
 
 ## What I built and how to run it
-Live tool: https://chikky20.github.io/invoice-checker/
-A small web tool (index.html + styles.css + app.js) with three cards:
-add an invoice, extracted fields with a green/red verdict banner, and an
-approved-invoices history panel. Built-in sample buttons (clean invoice,
-wrong total, no invoice number) let anyone test it in one click.
 
-The clerk uploads a .txt, PDF, .docx, or image invoice, or pastes invoice
-text. The tool extracts vendor, invoice number, issue date, subtotal, tax,
-and total, then checks: invoice number present, total present, subtotal +
-tax equals total, and not already recorded. It shows green SAFE TO APPROVE
-or red DO NOT APPROVE YET with the reasons. Approve and record stores the
-invoice fingerprint so the same invoice is blocked next time, and the
-history panel lists every approved invoice with a Clear history option.
-PDF reading uses PDF.js, Word .docx reading uses Mammoth, and image and
-scanned-PDF OCR uses Tesseract.js, all loaded from a CDN.
+**Live tool:** https://chikky20.github.io/invoice-checker/
 
-To run: open index.html in a browser. No build step and no server needed.
-An internet connection is needed once for the PDF.js, Mammoth, and
-Tesseract.js libraries.
+**Repository:** https://github.com/Chikky20/invoice-checker
 
-Known limits: line items are not extracted yet; extracted fields are shown
-but not editable in place (the clerk can correct the text box and re-read);
-the verdict is green or red with no amber "needs a human look" state; only
-the first page of a PDF is read; old .doc files must be re-saved as .docx;
-the duplicate registry is per-browser.
+Invoice Checker is a browser-only web tool with three cards:
+
+1. **Add an invoice** — upload a PDF, Word `.docx`, image scan, or `.txt` file, paste invoice text, or click a built-in sample: clean invoice, wrong total, or no invoice number.
+2. **Extracted fields & verdict** — vendor, invoice number, issue date, subtotal, tax, and total, with a green `SAFE TO APPROVE` or red `DO NOT APPROVE YET` verdict and reasons. Under the sub-heading **"Edit fields if blank or incorrect"**, extracted values are shown in editable boxes with constant headings. If a value is blank or read wrong, the clerk corrects it and clicks **Check again**; all checks re-run with the corrected values.
+3. **Approved invoices** — history of approved invoices with count and Clear history, so an approved invoice cannot be paid twice.
+
+How reading works: text files are read directly, `.docx` files with Mammoth, PDFs with PDF.js (text layer first, OCR fallback for scanned PDFs), and images with Tesseract OCR. Everything runs in the browser — invoices never leave the clerk's computer and no API key is needed.
+
+The four trust checks are: invoice number present, total present, subtotal + tax equals total, and not a duplicate of an already approved invoice (fingerprint: vendor + invoice number + total).
+
+To run locally: download the repository, open `index.html` in a browser, and click a sample or upload an invoice. No installation or server is needed.
+
+Known limits:
+
+- No line-items extraction yet; header fields and totals only.
+- Verdict is green or red only; no amber "needs a human look" state yet.
+- Only the first page of a PDF is read.
+- Duplicate registry is per-browser storage, not a shared team database.
+- Old binary `.doc` files are not read directly; re-save as `.docx`.
+- Amount patterns support ₹, £, and $ with GST/VAT labels; other currencies such as € and labels such as "Sales Tax" are not extracted yet, and there is no currency conversion.
 
 ## How I checked it works
 
-See VERIFICATION.md. I tested 9 cases: a clean invoice, the same invoice
-approved and read again (duplicate blocked, even after refresh), an image
-read by OCR, a PDF upload, a wrong-total invoice (blocked with the maths
-reason), an invoice with no invoice number (blocked), a Word .docx upload,
-the built-in sample buttons, and the approved-history panel. Testing also
-found real bugs, recorded in the log: Total matching inside Subtotal, a
-duplicated PDF handler breaking app.js, and a missing Read handler that
-filled the text box but showed no verdict.
+I tested 11 cases, including messy ones. Full detail is in `VERIFICATION.md`:
+
+1. Clean invoice — green, total 11800.
+2. Same invoice approved, then read again — red duplicate, still blocked after refresh.
+3. Image scan OCR — fields extracted, green.
+4. PDF upload — fields extracted, verdict shown automatically.
+5. Wrong total (40000 + 7200 GST, total shown 50000) — red, expected 47200.
+6. Missing invoice number — red, duplicate check cannot run.
+7. Word `.docx` invoice — green.
+8. Sample buttons — clean green, wrong total red, no number red.
+9. Approved history panel — approve shows in history, duplicate blocked, clear works.
+10. No-number sample, type invoice number in blank editable box, Check again — red becomes green.
+11. Wrong-total sample, correct Total box to 47200, Check again — red becomes green.
+
+Bugs my testing found and fixed: "Total" matching inside "Subtotal"; PDF hidden by the file-type filter; duplicated PDF code breaking the script; a script version missing the Read/verdict code. Each fix was re-tested with the exact failing case.
 
 ## How I used AI tools
 
-I used Muse as a step-by-step guide. I asked it to break the build into
-small steps and not build it for me, so I typed, ran, and tested each step
-myself: page, extraction, trust checks, duplicate guard, image OCR, PDF
-support, Word .docx support, verification log, styling, sample buttons,
-the history panel, and this README. AI helped me debug the bugs in the
-verification log, including reading browser console screenshots with me.
-The full chat transcript is included with my submission.
+I used an AI assistant as a step-by-step guide, not to hand me a finished tool. I asked it to break the work into small steps and explain why each step exists. I typed, saved, ran, and tested the code myself, sent screenshots and pasted code when something failed, and made the design decisions: rupees/GST, Word support, sample buttons, history panel, editable fields, and what to leave as known limits. AI also helped draft these documents, prepare sample invoices, and prepare demo explanations. I am responsible for every line submitted, and I can explain how the tool works: AI reads, rules decide.
 
 ## What I'd do next with more time
 
-- Extract line items and check they add up to the subtotal.
-- Make extracted fields editable, with checks re-running as the clerk types.
-- Add an amber "Needs a human look" verdict for uncertain OCR instead of
-  only green/red.
-- Read all pages of multi-page PDFs.
-- Connect the duplicate check to a real payment-history database, with an
-  override that requires a reason and is audit-logged.
+- Extract line items and check them against the subtotal.
+- Add an amber "Needs a human look" verdict for uncertain OCR reads.
+- Read all pages of a PDF, not only the first.
+- Connect the duplicate check to a real payment-history database shared by the team.
+- Support more currencies and tax labels, with currency shown beside amounts.
+- Record who approved or overrode each invoice, with date and reason.
 
-## Demo: <link to a 3–5 minute video>
-
-To be added.
